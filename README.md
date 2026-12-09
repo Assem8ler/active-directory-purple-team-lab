@@ -56,13 +56,13 @@ Tool: GetUserSPNs.py from Impacket. Target: svc_backup service account. Result: 
 **Step 2: SIEM Detection — Custom Rule 100012 (Level 10 - High)**
 Wazuh detected the ticket request (ticketOptions: 0x40810000) and triggered a high-severity alert with MITRE ATT&CK mapping.
 
-### 🔴 Credential Dumping (T1003.001)
+### 🔴 Credential Dumping (T1003.002 / T1003.004 / T1003.005)
 Extracting NTLM hashes from Windows 10.
 Tool: secretsdump.py from Impacket. Extracted local SAM hashes including the Admin account (SID 1002). The subsequent remote-execution demonstration used interactive plaintext logon (UAC Remote Restrictions), not the extracted hash — see PtH note. Screenshot redacted: plaintext material, DPAPI keys and NL$KM hidden.
 
 ### 🔴 Pass-the-Hash Attack (T1550.002)
 **Step 1: Remote shell via psexec.py — NT AUTHORITY\SYSTEM**
-Tool: psexec.py from Impacket. Used the extracted NTLM hash to authenticate as local Admin without the plaintext password. Achieved full SYSTEM shell (SID S-1-5-18) on DESKTOP-GC4JC66. Note: PtH blocked by UAC Remote Restrictions policy on domain-joined member; plaintext used for demonstration.
+Tool: psexec.py from Impacket against the Windows 10 member (DESKTOP-GC4JC66). Achieved full SYSTEM shell (SID S-1-5-18). The true `-hashes` (PtH) path is blocked by UAC Remote Restrictions on the domain-joined member, so this demonstration used interactive plaintext logon; it still generates the NTLM type-3 logon telemetry detected by rule 100031.
 
 **Step 2: SIEM Detection — Custom Rule 100031 (Level 12 - Critical)**
 Wazuh detected 4 NTLM-based remote logons and triggered a critical-severity alert with MITRE ATT&CK mapping to T1550.002.
@@ -115,7 +115,7 @@ Child rule of built-in 57602, elevates NTLM-based remote logons to level 12. Ful
 ![Kerberoasting attack](screenshots/kerberoasting_attack.png)
 ![Kerberoasting alert](screenshots/kerberoasting_alert.png)
 
-**Credential dumping (T1003.001) — secretsdump output (redacted):**
+**Credential dumping (T1003.002 / .004 / .005) — secretsdump output (redacted):**
 ![Credential dumping](screenshots/credential_dumping.png)
 
 **Pass-the-Hash (T1550.002) — SYSTEM shell + custom alert 100031:**
@@ -127,7 +127,8 @@ Child rule of built-in 57602, elevates NTLM-based remote logons to level 12. Ful
 
 ## 🚦 Project status
 
-- [x] Completed: lab deployment, AD attack simulation (Kerberoasting, credential dumping, PtH, SMB brute-force), custom detection rules, MITRE mapping, benign/malicious validation, evidence collection, secret redaction.
+- [x] Completed: lab deployment; AD attack simulation (Kerberoasting, credential dumping, PtH, SMB brute-force); custom detection rules; MITRE mapping; evidence collection; secret redaction.
+- [ ] Pending: recon validation (row 6); credential-dumping alert evidence (row 2). Benign-AES case reclassified as true positive (row 4).
 
 ## ⚠️ Disclaimer
 
