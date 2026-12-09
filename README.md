@@ -20,7 +20,7 @@ This project demonstrates an end-to-end Purple Team methodology:
 
 ### 1. Reconnaissance & Discovery
 - **Attack**: Enumerating domain users and groups via `net user /domain`.
-- **Detection**: Wazuh built-in Sysmon rules (ID 100031) detecting discovery activity.
+- **Detection**: Wazuh built-in Sysmon process-creation telemetry (Event ID 1) capturing `net.exe user /domain` execution. Validation pending — see Validation plan row 6.
 - **MITRE ATT&CK**: T1087.002 (Account Discovery: Domain Account)
 
 ### 2. Kerberoasting
@@ -31,7 +31,7 @@ This project demonstrates an end-to-end Purple Team methodology:
 ### 3. Credential Dumping
 - **Attack**: Extracting local SAM hashes and domain credentials from Windows 10 using Impacket's `secretsdump.py`.
 - **Detection**: Windows Event Log monitoring for suspicious remote registry access and credential extraction patterns.
-- **MITRE ATT&CK**: T1003.001 (OS Credential Dumping: LSASS Memory)
+- **MITRE ATT&CK**: T1003.002 (Security Account Manager), T1003.004 (LSA Secrets), T1003.005 (Cached Domain Credentials)
 
 ### 4. Pass-the-Hash (PtH)
 - **Attack**: Remote execution via `psexec.py` achieving `NT AUTHORITY\SYSTEM` (SID S-1-5-18). The true `-hashes` (PtH) path against the domain-joined member is blocked by UAC Remote Restrictions; the published demonstration used interactive plaintext logon, which still produces the NTLM type-3 logon telemetry the rule detects.
@@ -58,7 +58,7 @@ Wazuh detected the ticket request (ticketOptions: 0x40810000) and triggered a hi
 
 ### 🔴 Credential Dumping (T1003.001)
 Extracting NTLM hashes from Windows 10.
-Tool: secretsdump.py from Impacket. Extracted local SAM hashes including the Admin account (SID 1002) used for the subsequent PtH attack. Screenshot redacted: plaintext material, DPAPI keys and NL$KM hidden.
+Tool: secretsdump.py from Impacket. Extracted local SAM hashes including the Admin account (SID 1002). The subsequent remote-execution demonstration used interactive plaintext logon (UAC Remote Restrictions), not the extracted hash — see PtH note. Screenshot redacted: plaintext material, DPAPI keys and NL$KM hidden.
 
 ### 🔴 Pass-the-Hash Attack (T1550.002)
 **Step 1: Remote shell via psexec.py — NT AUTHORITY\SYSTEM**
@@ -96,10 +96,11 @@ Child rule of built-in 57602, elevates NTLM-based remote logons to level 12. Ful
 | # | Test (attack / benign) | Expected alert | Result |
 |---|------------------------|----------------|--------|
 | 1 | GetUserSPNs.py request TGS for svc_backup | 100012, level 10 | ✅ detected |
-| 2 | secretsdump.py against Windows 10 | credential-dumping telemetry (remote registry / SAM) | ✅ detected |
+| 2 | secretsdump.py against Windows 10 | remote-registry / SAM telemetry (built-in; rule id TBD) | ⚠️ attack executed; alert evidence pending |
 | 3 | psexec.py remote SYSTEM shell (NTLM type-3 logon; plaintext demo, see note) | 100031, level 12 | ✅ detected |
 | 4 | Benign: normal domain logon (Kerberos AES) from Win10 | 100012 fires (true positive) — weak password | ⚠️ detected (password must be strengthened) |
 | 5 | SMB brute-force from Kali (8 attempts) | 60122, level 5 + admin-share rule | ✅ detected |
+| 6 | Recon: `net user /domain` from Win10 | Sysmon Event 1 process-create | ⏳ pending |
 
 ## 🧠 Lessons learned
 
