@@ -34,7 +34,7 @@ This project demonstrates an end-to-end Purple Team methodology:
 - **MITRE ATT&CK**: T1003.001 (OS Credential Dumping: LSASS Memory)
 
 ### 4. Pass-the-Hash (PtH)
-- **Attack**: Using the extracted NTLM hash to authenticate and execute commands remotely via `psexec.py`, achieving `NT AUTHORITY\SYSTEM` access without knowing the plaintext password.
+- **Attack**: Remote execution via `psexec.py` achieving `NT AUTHORITY\SYSTEM` (SID S-1-5-18). The true `-hashes` (PtH) path against the domain-joined member is blocked by UAC Remote Restrictions; the published demonstration used interactive plaintext logon, which still produces the NTLM type-3 logon telemetry the rule detects.
 - **Detection**: Custom Wazuh child rule elevating the built-in rule 57602 to a critical level (12) upon detecting NTLM-based remote logons indicative of PtH.
 - **MITRE ATT&CK**: T1550.002 (Use Alternate Authentication Material: Pass the Hash)
 
@@ -97,7 +97,7 @@ Child rule of built-in 57602, elevates NTLM-based remote logons to level 12. Ful
 |---|------------------------|----------------|--------|
 | 1 | GetUserSPNs.py request TGS for svc_backup | 100012, level 10 | ✅ detected |
 | 2 | secretsdump.py against Windows 10 | credential-dumping telemetry (remote registry / SAM) | ✅ detected |
-| 3 | psexec.py -hashes <NTLM> remote SYSTEM shell | 100031, level 12 | ✅ detected |
+| 3 | psexec.py remote SYSTEM shell (NTLM type-3 logon; plaintext demo, see note) | 100031, level 12 | ✅ detected |
 | 4 | Benign: normal domain logon (Kerberos AES) from Win10 | 100012 fires (true positive) — weak password | ⚠️ detected (password must be strengthened) |
 | 5 | SMB brute-force from Kali (8 attempts) | 60122, level 5 + admin-share rule | ✅ detected |
 
