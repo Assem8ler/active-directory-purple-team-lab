@@ -43,7 +43,7 @@ This project demonstrates an end-to-end Purple Team methodology:
 - **Event**: Windows 4625 on Server 2022 (agent 004, `WIN-56358KPJQ70`), status `0xc0000064` (no such user), logonType 3 (network), source workstation `KALI`, NTLM.
 - **Rule**: 60122 (level 5) — "Logon Failure - Unknown user or bad password".
 - **Bonus detection**: admin-share enumeration rule also fired ("Possible suspicious access to Windows admin shares") from the same `smbclient -L` activity — single attack, two detection layers.
-- **MITRE ATT&CK**: T1531 (Account Access Removal)
+- **MITRE ATT&CK**: T1110.001 (Brute Force: Password Guessing) — attack technique; Wazuh rule 60122 reports T1531 (Account Access Removal).
 
 ## 🔬 Proof of Execution
 
